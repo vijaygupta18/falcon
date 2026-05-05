@@ -1,6 +1,7 @@
 'use client';
 
 import { KVTable } from './kv-table';
+import { CodeEditor } from './code-editor';
 import type { KV } from './types';
 
 const KINDS = [
@@ -62,14 +63,12 @@ export function BodyTab({
           </select>
         )}
       </div>
-      <div className="flex-1 overflow-auto">
+      <div className="flex-1 overflow-hidden">
         {kind === 'RAW' && (
-          <textarea
+          <CodeEditor
             value={text}
-            onChange={(e) => onTextChange(e.target.value)}
-            spellCheck={false}
-            placeholder={language === 'json' ? '{\n  "key": "value"\n}' : 'Body…'}
-            className="size-full resize-none bg-transparent p-3 font-mono text-xs outline-none placeholder:text-muted-foreground/50"
+            onChange={onTextChange}
+            language={language === 'text' ? 'plaintext' : language}
           />
         )}
         {kind === 'NONE' && (

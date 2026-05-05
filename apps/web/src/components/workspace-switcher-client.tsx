@@ -4,6 +4,7 @@ import { useTransition } from 'react';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { ChevronsUpDown, Plus, Check } from 'lucide-react';
 import { createWorkspace } from '@/app/actions/workspace-admin-create';
+import { switchWorkspace } from '@/app/actions/workspace-switch';
 import { useRouter } from 'next/navigation';
 
 interface Workspace {
@@ -51,6 +52,14 @@ export function WorkspaceSwitcherClient({
           {workspaces.map((w) => (
             <DropdownMenu.Item
               key={w.id}
+              onSelect={() => {
+                if (w.id !== activeId) {
+                  start(async () => {
+                    await switchWorkspace(w.id);
+                    router.refresh();
+                  });
+                }
+              }}
               className="flex cursor-pointer items-center justify-between rounded px-2 py-1.5 transition hover:bg-muted data-[highlighted]:bg-muted"
             >
               <div className="flex-1">

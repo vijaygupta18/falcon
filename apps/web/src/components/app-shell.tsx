@@ -8,6 +8,10 @@ import {
   Settings,
   Search,
   Plus,
+  Cookie,
+  Workflow,
+  BookOpen,
+  Sparkles,
 } from 'lucide-react';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
@@ -36,7 +40,11 @@ const QUICK_NAV: Array<{ href: string; label: string; icon: typeof Folder; key: 
   { key: 'history', href: '/app/history', label: 'History', icon: HistoryIcon },
   { key: 'mocks', href: '/app/mocks', label: 'Mock servers', icon: Server },
   { key: 'monitors', href: '/app/monitors', label: 'Monitors', icon: Activity },
+  { key: 'flows', href: '/app/flows', label: 'Flows', icon: Workflow },
   { key: 'apis', href: '/app/apis', label: 'API specs', icon: FileCode2 },
+  { key: 'notebooks', href: '/app/notebooks', label: 'Notebooks', icon: BookOpen },
+  { key: 'cookies', href: '/app/cookies', label: 'Cookies', icon: Cookie },
+  { key: 'activity', href: '/app/activity', label: 'Activity', icon: Sparkles },
 ];
 
 export async function AppShell({ children }: { children: ReactNode }) {

@@ -5,6 +5,7 @@ import { db } from '@falcon/db';
 import { interpolate } from '@falcon/templating';
 import { runPreRequestScript, runTestScript, type ScriptVarBag } from '@falcon/sandbox';
 import { env } from '@/lib/env';
+import { buildCookieHeader, persistResponseCookies } from './cookies';
 
 interface SendInput {
   method: string;
@@ -92,6 +93,19 @@ export async function sendRequest(input: SendInput) {
   };
   const interpolated = interpolate(initialDescriptor, interpBag);
 
+  // Auto-attach stored cookies for this hostname.
+  if (ws) {
+    const cookieHeader = await buildCookieHeader(ws.id, interpolated.url);
+    if (cookieHeader) {
+      const idx = interpolated.headers.findIndex((h: any) => h.key.toLowerCase() === 'cookie');
+      if (idx >= 0) {
+        interpolated.headers[idx].value = `${interpolated.headers[idx].value}; ${cookieHeader}`;
+      } else {
+        interpolated.headers.push({ key: 'Cookie', value: cookieHeader, enabled: true });
+      }
+    }
+  }
+
   // Phase 3: send request through proxy.
   const t0 = Date.now();
   const res = await fetch(`${env.PROXY_URL}/execute`, {
@@ -105,6 +119,16 @@ export async function sendRequest(input: SendInput) {
   }
   const result = await res.json();
   const totalMs = Date.now() - t0;
+
+  // Persist any Set-Cookie headers from response.
+  if (ws) {
+    const setCookies = (result.headers as Array<{ key: string; value: string }> | undefined)
+      ?.filter((h) => h.key.toLowerCase() === 'set-cookie')
+      .map((h) => h.value);
+    if (setCookies && setCookies.length > 0) {
+      await persistResponseCookies(ws.id, interpolated.url, setCookies);
+    }
+  }
 
   // Phase 4: test script.
   let testResult;

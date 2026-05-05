@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { CodeEditor } from './code-editor';
 
 const SNIPPETS_PRE = [
   { label: 'Set environment var', code: 'pm.environment.set("token", "abc123");' },
@@ -29,17 +30,9 @@ export function ScriptTab({
 
   return (
     <div className="grid h-full grid-cols-[1fr_220px]">
-      <textarea
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        spellCheck={false}
-        placeholder={
-          kind === 'prerequest'
-            ? '// Runs BEFORE the request.\n// Use pm.environment.set, pm.variables.replaceIn, etc.\n'
-            : '// Runs AFTER the response.\n// pm.test("status 200", () => pm.expect(pm.response.status).to.equal(200));\n'
-        }
-        className="size-full resize-none border-r bg-transparent p-3 font-mono text-xs outline-none placeholder:text-muted-foreground/50"
-      />
+      <div className="overflow-hidden border-r">
+        <CodeEditor value={value} onChange={onChange} language="javascript" />
+      </div>
       <div className="overflow-auto p-2 text-xs">
         <div className="mb-2 px-1 text-[10px] uppercase tracking-wide text-muted-foreground">
           Snippets
