@@ -1,0 +1,109 @@
+import { request as undiciRequest, Agent } from 'undici';
+import { performance } from 'node:perf_hooks';
+import { resolve as dnsResolve } from 'node:dns/promises';
+import { isIP } from 'node:net';
+import type { RequestDescriptor, ResponseDescriptor } from '@falcon/types';
+import { applyAuth } from './auth/index.js';
+import { buildBody } from './body.js';
+import { interpolate } from '@falcon/templating';
+import { isPrivateIp } from './ssrf.js';
+
+const dispatcher = new Agent({
+  keepAliveTimeout: 30_000,
+  connectTimeout: 10_000,
+  pipelining: 1,
+  allowH2: true,
+});
+
+const ALLOW_PRIVATE = process.env.PROXY_ALLOW_PRIVATE === '1';
+
+export async function execute(descriptor: RequestDescriptor): Promise<ResponseDescriptor> {
+  const req = interpolate(descriptor, {});
+  const url = buildUrl(req);
+  const target = new URL(url);
+
+  // SSRF guard
+  await guardSsrf(target.hostname);
+
+  const { body, contentType } = buildBody(req);
+
+  const headers = new Map<string, string>();
+  for (const h of req.headers ?? []) {
+    if (h.enabled === false || !h.key) continue;
+    headers.set(h.key.toLowerCase(), h.value);
+  }
+  if (contentType && !headers.has('content-type')) headers.set('content-type', contentType);
+
+  await applyAuth(req, target, headers, body);
+
+  const startTotal = performance.now();
+  const ttfbStart = performance.now();
+
+  const res = await undiciRequest(target, {
+    method: req.method as any,
+    headers: Object.fromEntries(headers),
+    body: body ?? undefined,
+    dispatcher,
+    maxRedirections: req.settings.followRedirects ? req.settings.maxRedirects : 0,
+    headersTimeout: req.settings.timeoutMs,
+    bodyTimeout: req.settings.timeoutMs,
+  });
+
+  const ttfb = performance.now() - ttfbStart;
+  const bodyText = await res.body.text();
+  const total = performance.now() - startTotal;
+
+  const respHeaders: { key: string; value: string; enabled: true }[] = [];
+  for (const [k, v] of Object.entries(res.headers)) {
+    const value = Array.isArray(v) ? v.join(', ') : (v as string | undefined) ?? '';
+    respHeaders.push({ key: k, value, enabled: true });
+  }
+
+  return {
+    status: res.statusCode,
+    statusText: '',
+    headers: respHeaders,
+    bodyText,
+    bodyBytes: Buffer.byteLength(bodyText, 'utf8'),
+    contentType:
+      typeof res.headers['content-type'] === 'string' ? res.headers['content-type'] : undefined,
+    timing: {
+      ttfbMs: Math.round(ttfb),
+      downloadMs: Math.round(total - ttfb),
+      totalMs: Math.round(total),
+    },
+    redirects: [],
+  };
+}
+
+function buildUrl(req: RequestDescriptor): string {
+  let url = req.url;
+  // Apply path variables
+  for (const pv of req.pathVars ?? []) {
+    if (pv.enabled === false || !pv.key) continue;
+    url = url.replace(`:${pv.key}`, encodeURIComponent(pv.value));
+    url = url.replace(`{${pv.key}}`, encodeURIComponent(pv.value));
+  }
+  const params = (req.params ?? []).filter((p) => p.enabled !== false && p.key);
+  if (!params.length) return url;
+  const sep = url.includes('?') ? '&' : '?';
+  return (
+    url +
+    sep +
+    params.map((p) => `${encodeURIComponent(p.key)}=${encodeURIComponent(p.value)}`).join('&')
+  );
+}
+
+async function guardSsrf(hostname: string): Promise<void> {
+  if (ALLOW_PRIVATE) return;
+  const literal = isIP(hostname);
+  if (literal) {
+    if (isPrivateIp(hostname)) throw new Error(`SSRF blocked: ${hostname}`);
+    return;
+  }
+  const addrs = await dnsResolve(hostname).catch(() => [] as string[]);
+  if (addrs.length === 0) return;
+  for (const a of addrs) {
+    if (isPrivateIp(a)) throw new Error(`SSRF blocked: ${hostname} → ${a}`);
+  }
+}

@@ -1,0 +1,2 @@
+// apps/extension — placeholder
+export {};

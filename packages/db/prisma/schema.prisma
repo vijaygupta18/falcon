@@ -1,0 +1,842 @@
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["postgresqlExtensions"]
+}
+
+datasource db {
+  provider   = "postgresql"
+  url        = env("DATABASE_URL")
+  extensions = [pgcrypto]
+}
+
+// =====================================================================
+// Identity (NextAuth + extras)
+// =====================================================================
+
+model User {
+  id            String    @id @default(cuid())
+  name          String?
+  email         String?   @unique
+  emailVerified DateTime?
+  image         String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  accounts         Account[]
+  sessions         Session[]
+  orgMemberships   OrgMember[]
+  workspaceMembers WorkspaceMember[]
+  apiKeys          ApiKey[]
+  history          HistoryEntry[]
+  forks            Fork[]
+  mergeRequests    MergeRequest[]    @relation("MergeRequestOpener")
+  comments         Comment[]
+  auditLogs        AuditLog[]
+  captures         CaptureSession[]
+  startedRuns      Run[]             @relation("RunStarter")
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+// =====================================================================
+// Organizations & API keys
+// =====================================================================
+
+enum OrgRole {
+  OWNER
+  ADMIN
+  EDITOR
+  VIEWER
+}
+
+model Organization {
+  id        String   @id @default(cuid())
+  name      String
+  slug      String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  members     OrgMember[]
+  workspaces  Workspace[]
+  apiKeys     ApiKey[]
+  invitations Invitation[]
+  auditLogs   AuditLog[]
+
+  @@index([slug])
+}
+
+model OrgMember {
+  id        String   @id @default(cuid())
+  orgId     String
+  userId    String
+  role      OrgRole  @default(EDITOR)
+  createdAt DateTime @default(now())
+
+  org  Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  user User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([orgId, userId])
+  @@index([userId])
+}
+
+model ApiKey {
+  id         String    @id @default(cuid())
+  orgId      String
+  userId     String
+  name       String
+  tokenHash  String    @unique
+  lastUsedAt DateTime?
+  expiresAt  DateTime?
+  createdAt  DateTime  @default(now())
+
+  org  Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  user User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([orgId])
+  @@index([userId])
+  @@index([tokenHash])
+}
+
+model AuditLog {
+  id          String   @id @default(cuid())
+  orgId       String
+  actorUserId String?
+  action      String
+  targetType  String
+  targetId    String?
+  meta        Json     @default("{}")
+  ts          DateTime @default(now())
+
+  org   Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  actor User?        @relation(fields: [actorUserId], references: [id], onDelete: SetNull)
+
+  @@index([orgId, ts])
+  @@index([actorUserId])
+}
+
+// =====================================================================
+// Workspaces
+// =====================================================================
+
+enum WorkspaceVisibility {
+  PRIVATE
+  TEAM
+  PUBLIC
+}
+
+model Workspace {
+  id         String              @id @default(cuid())
+  orgId      String
+  name       String
+  slug       String
+  visibility WorkspaceVisibility @default(PRIVATE)
+  createdAt  DateTime            @default(now())
+  updatedAt  DateTime            @updatedAt
+
+  org Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+
+  members         WorkspaceMember[]
+  invitations     Invitation[]
+  collections     Collection[]
+  environments    Environment[]
+  globals         Globals?
+  vault           VaultEntry[]
+  history         HistoryEntry[]
+  runs            Run[]
+  mockServers     MockServer[]
+  monitors        Monitor[]
+  perfTests       PerfTest[]
+  flows           Flow[]
+  apiSpecs        ApiSpec[]
+  cookieJars      CookieJar[]
+  certs           ClientCertificate[]
+  captureSessions CaptureSession[]
+
+  @@unique([orgId, slug])
+  @@index([orgId])
+}
+
+model WorkspaceMember {
+  id          String   @id @default(cuid())
+  workspaceId String
+  userId      String
+  role        OrgRole  @default(EDITOR)
+  createdAt   DateTime @default(now())
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, userId])
+  @@index([userId])
+}
+
+model Invitation {
+  id          String    @id @default(cuid())
+  orgId       String
+  workspaceId String?
+  email       String
+  role        OrgRole   @default(EDITOR)
+  token       String    @unique
+  expiresAt   DateTime
+  acceptedAt  DateTime?
+  createdAt   DateTime  @default(now())
+
+  org       Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  workspace Workspace?   @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([email])
+  @@index([orgId])
+}
+
+// =====================================================================
+// Collections / folders / requests / examples
+// =====================================================================
+
+enum Protocol {
+  HTTP
+  GRAPHQL
+  GRPC
+  WEBSOCKET
+  MQTT
+  SOAP
+  SSE
+}
+
+model Collection {
+  id           String   @id @default(cuid())
+  workspaceId  String
+  name         String
+  description  String?  @db.Text
+  parentForkId String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  parentFork Collection?  @relation("CollectionForks", fields: [parentForkId], references: [id], onDelete: SetNull)
+  forks      Collection[] @relation("CollectionForks")
+
+  folders       Folder[]
+  requests      Request[]
+  runs          Run[]
+  monitors      Monitor[]
+  perfTests     PerfTest[]
+  mockServers   MockServer[]
+  publishedDocs PublishedDoc[]
+  apiSpecLinks  ApiSpecLink[]
+
+  forksOut Fork[]         @relation("ForkSource")
+  forksIn  Fork[]         @relation("ForkTarget")
+  mrSource MergeRequest[] @relation("MRSource")
+  mrTarget MergeRequest[] @relation("MRTarget")
+
+  @@index([workspaceId])
+  @@index([parentForkId])
+}
+
+model Folder {
+  id             String   @id @default(cuid())
+  collectionId   String
+  parentFolderId String?
+  name           String
+  order          Int      @default(0)
+  authConfig     Json?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  collection   Collection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+  parentFolder Folder?    @relation("FolderTree", fields: [parentFolderId], references: [id], onDelete: Cascade)
+  children     Folder[]   @relation("FolderTree")
+  requests     Request[]
+
+  @@index([collectionId])
+  @@index([parentFolderId])
+}
+
+model Request {
+  id           String   @id @default(cuid())
+  collectionId String
+  folderId     String?
+  name         String
+  protocol     Protocol @default(HTTP)
+  method       String   @default("GET")
+  url          String   @db.Text
+  order        Int      @default(0)
+  headers      Json     @default("[]")
+  params       Json     @default("[]")
+  pathVars     Json     @default("[]")
+  body         Json     @default("{\"kind\":\"NONE\"}")
+  authConfig   Json?
+  settings     Json     @default("{}")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  collection Collection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+  folder     Folder?    @relation(fields: [folderId], references: [id], onDelete: SetNull)
+
+  examples   Example[]
+  runResults RunResult[]
+
+  @@index([collectionId])
+  @@index([folderId])
+}
+
+model Example {
+  id               String   @id @default(cuid())
+  requestId        String
+  name             String
+  requestSnapshot  Json
+  responseSnapshot Json
+  createdAt        DateTime @default(now())
+
+  request       Request        @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  mockResponses MockResponse[]
+
+  @@index([requestId])
+}
+
+enum ScriptOwnerType {
+  REQUEST
+  FOLDER
+  COLLECTION
+}
+
+model PreRequestScript {
+  id        String          @id @default(cuid())
+  ownerType ScriptOwnerType
+  ownerId   String
+  code      String          @db.Text
+  updatedAt DateTime        @updatedAt
+  createdAt DateTime        @default(now())
+
+  @@unique([ownerType, ownerId])
+}
+
+model TestScript {
+  id        String          @id @default(cuid())
+  ownerType ScriptOwnerType
+  ownerId   String
+  code      String          @db.Text
+  updatedAt DateTime        @updatedAt
+  createdAt DateTime        @default(now())
+
+  @@unique([ownerType, ownerId])
+}
+
+enum CommentOwnerType {
+  REQUEST
+  SCRIPT
+  MERGE_REQUEST
+}
+
+model Comment {
+  id        String           @id @default(cuid())
+  ownerType CommentOwnerType
+  ownerId   String
+  userId    String
+  body      String           @db.Text
+  createdAt DateTime         @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([ownerType, ownerId])
+  @@index([userId])
+}
+
+// =====================================================================
+// Environments / globals / vault
+// =====================================================================
+
+model Globals {
+  id          String   @id @default(cuid())
+  workspaceId String   @unique
+  vars        Json     @default("{}")
+  updatedAt   DateTime @updatedAt
+  createdAt   DateTime @default(now())
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+}
+
+model Environment {
+  id          String   @id @default(cuid())
+  workspaceId String
+  name        String
+  vars        Json     @default("{}")
+  isActive    Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  monitors  Monitor[]
+  runs      Run[]
+
+  @@index([workspaceId])
+}
+
+model VaultEntry {
+  id          String   @id @default(cuid())
+  workspaceId String
+  key         String
+  ciphertext  Bytes
+  nonce       Bytes
+  updatedAt   DateTime @updatedAt
+  createdAt   DateTime @default(now())
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, key])
+}
+
+// =====================================================================
+// History / runs
+// =====================================================================
+
+model HistoryEntry {
+  id               String   @id @default(cuid())
+  userId           String
+  workspaceId      String
+  requestSnapshot  Json
+  responseSnapshot Json
+  durationMs       Int
+  ranAt            DateTime @default(now())
+
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([userId, ranAt(sort: Desc)])
+  @@index([workspaceId, ranAt(sort: Desc)])
+}
+
+enum RunMode {
+  SEQUENTIAL
+  PARALLEL
+}
+
+enum RunStatus {
+  PENDING
+  RUNNING
+  PASSED
+  FAILED
+  CANCELLED
+}
+
+model Run {
+  id            String    @id @default(cuid())
+  workspaceId   String
+  collectionId  String
+  environmentId String?
+  dataFileKey   String?
+  mode          RunMode   @default(SEQUENTIAL)
+  status        RunStatus @default(PENDING)
+  startedById   String
+  startedAt     DateTime  @default(now())
+  finishedAt    DateTime?
+
+  workspace   Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  collection  Collection     @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+  environment Environment?   @relation(fields: [environmentId], references: [id], onDelete: SetNull)
+  startedBy   User           @relation("RunStarter", fields: [startedById], references: [id], onDelete: Cascade)
+  iterations  RunIteration[]
+  monitorRuns MonitorRun[]
+
+  @@index([workspaceId, startedAt(sort: Desc)])
+  @@index([status])
+}
+
+model RunIteration {
+  id    String @id @default(cuid())
+  runId String
+  index Int
+  vars  Json   @default("{}")
+
+  run     Run         @relation(fields: [runId], references: [id], onDelete: Cascade)
+  results RunResult[]
+
+  @@index([runId])
+}
+
+model RunResult {
+  id             String   @id @default(cuid())
+  runIterationId String
+  requestId      String
+  status         Int
+  durationMs     Int
+  response       Json
+  testResults    Json     @default("[]")
+  createdAt      DateTime @default(now())
+
+  iteration RunIteration @relation(fields: [runIterationId], references: [id], onDelete: Cascade)
+  request   Request      @relation(fields: [requestId], references: [id], onDelete: Cascade)
+
+  @@index([runIterationId])
+}
+
+// =====================================================================
+// Mocks
+// =====================================================================
+
+model MockServer {
+  id            String   @id @default(cuid())
+  workspaceId   String
+  collectionId  String
+  name          String
+  subdomainSlug String   @unique
+  isPublic      Boolean  @default(false)
+  config        Json     @default("{}")
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  workspace  Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  collection Collection     @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+  responses  MockResponse[]
+  hits       MockHit[]
+
+  @@index([workspaceId])
+  @@index([subdomainSlug])
+}
+
+model MockResponse {
+  id           String  @id @default(cuid())
+  mockServerId String
+  exampleId    String?
+  matchRules   Json    @default("{}")
+  response     Json
+  latencyMs    Int     @default(0)
+
+  mockServer MockServer @relation(fields: [mockServerId], references: [id], onDelete: Cascade)
+  example    Example?   @relation(fields: [exampleId], references: [id], onDelete: SetNull)
+  hits       MockHit[]
+
+  @@index([mockServerId])
+}
+
+model MockHit {
+  id                String   @id @default(cuid())
+  mockServerId      String
+  matchedResponseId String?
+  request           Json
+  ts                DateTime @default(now())
+
+  mockServer MockServer    @relation(fields: [mockServerId], references: [id], onDelete: Cascade)
+  matched    MockResponse? @relation(fields: [matchedResponseId], references: [id], onDelete: SetNull)
+
+  @@index([mockServerId, ts(sort: Desc)])
+}
+
+// =====================================================================
+// Monitors / perf
+// =====================================================================
+
+enum MonitorStatus {
+  ACTIVE
+  PAUSED
+}
+
+model Monitor {
+  id            String        @id @default(cuid())
+  workspaceId   String
+  collectionId  String
+  environmentId String?
+  cron          String
+  regions       Json          @default("[]")
+  alerts        Json          @default("{}")
+  status        MonitorStatus @default(ACTIVE)
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  workspace   Workspace    @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  collection  Collection   @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+  environment Environment? @relation(fields: [environmentId], references: [id], onDelete: SetNull)
+  runs        MonitorRun[]
+
+  @@index([workspaceId])
+  @@index([status])
+}
+
+model MonitorRun {
+  id        String    @id @default(cuid())
+  monitorId String
+  runId     String
+  status    RunStatus
+  ranAt     DateTime  @default(now())
+
+  monitor Monitor @relation(fields: [monitorId], references: [id], onDelete: Cascade)
+  run     Run     @relation(fields: [runId], references: [id], onDelete: Cascade)
+
+  @@index([monitorId, ranAt(sort: Desc)])
+}
+
+model PerfTest {
+  id           String   @id @default(cuid())
+  workspaceId  String
+  collectionId String
+  name         String
+  profile      Json
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  workspace  Workspace  @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  collection Collection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+  runs       PerfRun[]
+
+  @@index([workspaceId])
+}
+
+model PerfRun {
+  id          String    @id @default(cuid())
+  perfTestId  String
+  status      RunStatus
+  vusTimeline Json      @default("[]")
+  latencyP50  Float     @default(0)
+  latencyP95  Float     @default(0)
+  latencyP99  Float     @default(0)
+  errRate     Float     @default(0)
+  startedAt   DateTime  @default(now())
+  finishedAt  DateTime?
+
+  perfTest PerfTest @relation(fields: [perfTestId], references: [id], onDelete: Cascade)
+
+  @@index([perfTestId, startedAt(sort: Desc)])
+}
+
+// =====================================================================
+// Flows
+// =====================================================================
+
+model Flow {
+  id          String   @id @default(cuid())
+  workspaceId String
+  name        String
+  graph       Json     @default("{\"nodes\":[],\"edges\":[]}")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  runs      FlowRun[]
+
+  @@index([workspaceId])
+}
+
+model FlowRun {
+  id         String    @id @default(cuid())
+  flowId     String
+  status     RunStatus
+  log        Json      @default("[]")
+  startedAt  DateTime  @default(now())
+  finishedAt DateTime?
+
+  flow Flow @relation(fields: [flowId], references: [id], onDelete: Cascade)
+
+  @@index([flowId, startedAt(sort: Desc)])
+}
+
+// =====================================================================
+// API design
+// =====================================================================
+
+enum ApiSpecType {
+  OPENAPI
+  ASYNCAPI
+  PROTO
+  WSDL
+  GRAPHQL_SDL
+}
+
+model ApiSpec {
+  id          String      @id @default(cuid())
+  workspaceId String
+  name        String
+  type        ApiSpecType
+  version     String      @default("1.0.0")
+  source      String      @db.Text
+  parsed      Json        @default("{}")
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  workspace Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  links     ApiSpecLink[]
+
+  @@index([workspaceId])
+}
+
+model ApiSpecLink {
+  id           String @id @default(cuid())
+  apiSpecId    String
+  collectionId String
+
+  apiSpec    ApiSpec    @relation(fields: [apiSpecId], references: [id], onDelete: Cascade)
+  collection Collection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+
+  @@unique([apiSpecId, collectionId])
+}
+
+// =====================================================================
+// Forks & merges
+// =====================================================================
+
+model Fork {
+  id                 String   @id @default(cuid())
+  sourceCollectionId String
+  targetCollectionId String
+  byUserId           String
+  createdAt          DateTime @default(now())
+
+  source Collection @relation("ForkSource", fields: [sourceCollectionId], references: [id], onDelete: Cascade)
+  target Collection @relation("ForkTarget", fields: [targetCollectionId], references: [id], onDelete: Cascade)
+  by     User       @relation(fields: [byUserId], references: [id], onDelete: Cascade)
+
+  @@unique([sourceCollectionId, targetCollectionId])
+  @@index([byUserId])
+}
+
+enum MergeStatus {
+  OPEN
+  MERGED
+  CLOSED
+}
+
+model MergeRequest {
+  id                 String      @id @default(cuid())
+  sourceCollectionId String
+  targetCollectionId String
+  openedByUserId     String
+  status             MergeStatus @default(OPEN)
+  title              String
+  body               String?     @db.Text
+  diff               Json        @default("{}")
+  createdAt          DateTime    @default(now())
+  updatedAt          DateTime    @updatedAt
+
+  source   Collection @relation("MRSource", fields: [sourceCollectionId], references: [id], onDelete: Cascade)
+  target   Collection @relation("MRTarget", fields: [targetCollectionId], references: [id], onDelete: Cascade)
+  openedBy User       @relation("MergeRequestOpener", fields: [openedByUserId], references: [id], onDelete: Cascade)
+
+  @@index([targetCollectionId, status])
+}
+
+// =====================================================================
+// Cookies, certs, capture
+// =====================================================================
+
+model CookieJar {
+  id          String   @id @default(cuid())
+  workspaceId String
+  domain      String
+  cookies     Json     @default("[]")
+  updatedAt   DateTime @updatedAt
+  createdAt   DateTime @default(now())
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, domain])
+}
+
+model ClientCertificate {
+  id           String   @id @default(cuid())
+  workspaceId  String
+  host         String
+  pemCert      String   @db.Text
+  encryptedKey Bytes
+  nonce        Bytes
+  createdAt    DateTime @default(now())
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId])
+  @@index([host])
+}
+
+enum CaptureMode {
+  PROXY
+  INTERCEPTOR
+}
+
+enum CaptureStatus {
+  ACTIVE
+  PAUSED
+  STOPPED
+}
+
+model CaptureSession {
+  id          String        @id @default(cuid())
+  userId      String
+  workspaceId String
+  mode        CaptureMode   @default(INTERCEPTOR)
+  status      CaptureStatus @default(ACTIVE)
+  startedAt   DateTime      @default(now())
+  stoppedAt   DateTime?
+
+  user      User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  workspace Workspace         @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  captured  CapturedRequest[]
+
+  @@index([userId])
+  @@index([workspaceId])
+}
+
+model CapturedRequest {
+  id        String   @id @default(cuid())
+  sessionId String
+  request   Json
+  response  Json?
+  ts        DateTime @default(now())
+
+  session CaptureSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId, ts(sort: Desc)])
+}
+
+// =====================================================================
+// Public docs
+// =====================================================================
+
+model PublishedDoc {
+  id           String   @id @default(cuid())
+  collectionId String
+  slug         String   @unique
+  themeConfig  Json     @default("{}")
+  isPublic     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  collection Collection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+
+  @@index([collectionId])
+}

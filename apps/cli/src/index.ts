@@ -1,0 +1,2 @@
+// apps/cli — placeholder
+export {};

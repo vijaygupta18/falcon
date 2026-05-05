@@ -1,0 +1,2 @@
+// apps/collab — placeholder
+export {};

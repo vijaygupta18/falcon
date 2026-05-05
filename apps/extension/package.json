@@ -1,0 +1,14 @@
+{
+  "name": "@falcon/extension",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/chrome": "^0.0.293",
+    "typescript": "^5.7.3"
+  }
+}
