@@ -1,5 +1,5 @@
-export { fromCurl } from './curl.js';
-export { fromPostman } from './postman.js';
-export { fromInsomnia } from './insomnia.js';
-export { fromOpenApi } from './openapi.js';
-export { fromHar } from './har.js';
+export { fromCurl } from './curl';
+export { fromPostman } from './postman';
+export { fromInsomnia } from './insomnia';
+export { fromOpenApi } from './openapi';
+export { fromHar } from './har';

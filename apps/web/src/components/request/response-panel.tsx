@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { CheckCircle2, AlertCircle, Loader2 } from 'lucide-react';
 
-const TABS = ['Pretty', 'Raw', 'Headers', 'Cookies'] as const;
+const TABS = ['Pretty', 'Raw', 'Headers', 'Tests', 'Console'] as const;
 
 export function ResponsePanel({
   response,
@@ -54,6 +54,10 @@ export function ResponsePanel({
   const ttfb: number | undefined = response.timing?.ttfbMs;
   const ct: string = response.contentType ?? '';
   const isJson = ct.includes('json');
+  const tests = response.tests ?? [];
+  const consoleEntries = response.console ?? [];
+  const passed = tests.filter((t: any) => t.passed).length;
+  const failed = tests.length - passed;
 
   let pretty = response.bodyText ?? '';
   if (isJson) {
@@ -78,6 +82,11 @@ export function ResponsePanel({
         <span className="text-muted-foreground">{totalMs} ms</span>
         {ttfb != null && <span className="text-muted-foreground">TTFB {ttfb} ms</span>}
         <span className="text-muted-foreground">{formatBytes(sizeBytes)}</span>
+        {tests.length > 0 && (
+          <span className={failed ? 'text-destructive' : 'text-success'}>
+            tests {passed}/{tests.length}
+          </span>
+        )}
         <span className="ml-auto truncate text-muted-foreground" title={ct}>
           {ct}
         </span>
@@ -96,6 +105,11 @@ export function ResponsePanel({
             }
           >
             {t}
+            {t === 'Tests' && tests.length > 0 && (
+              <span className={`ml-1 rounded px-1 ${failed ? 'bg-destructive/20 text-destructive' : 'bg-success/20 text-success'}`}>
+                {tests.length}
+              </span>
+            )}
           </button>
         ))}
       </div>
@@ -118,11 +132,59 @@ export function ResponsePanel({
             </tbody>
           </table>
         )}
-        {tab === 'Cookies' && (
-          <div className="grid h-full place-items-center text-xs text-muted-foreground">
-            Cookie viewer — next phase.
-          </div>
+        {tab === 'Tests' && (
+          tests.length === 0 ? (
+            <div className="grid h-full place-items-center text-xs text-muted-foreground">
+              No tests defined for this request.
+            </div>
+          ) : (
+            <ul className="text-xs">
+              {tests.map((t: any, i: number) => (
+                <li key={i} className="flex items-start gap-2 border-b px-3 py-2">
+                  {t.passed ? (
+                    <CheckCircle2 className="mt-0.5 size-3.5 shrink-0 text-success" />
+                  ) : (
+                    <AlertCircle className="mt-0.5 size-3.5 shrink-0 text-destructive" />
+                  )}
+                  <div className="flex-1">
+                    <div>{t.name}</div>
+                    {t.error && (
+                      <div className="mt-0.5 font-mono text-[11px] text-destructive">{t.error}</div>
+                    )}
+                  </div>
+                  {t.durationMs != null && (
+                    <span className="text-muted-foreground">{t.durationMs} ms</span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )
         )}
+        {tab === 'Console' &&
+          (consoleEntries.length === 0 ? (
+            <div className="grid h-full place-items-center text-xs text-muted-foreground">
+              Console output appears here. Use <code className="mx-1">console.log</code> in your scripts.
+            </div>
+          ) : (
+            <ul className="font-mono text-[11px]">
+              {consoleEntries.map((c: any, i: number) => (
+                <li
+                  key={i}
+                  className={
+                    'border-b px-3 py-1 ' +
+                    (c.level === 'error'
+                      ? 'text-destructive'
+                      : c.level === 'warn'
+                        ? 'text-yellow-500'
+                        : 'text-foreground')
+                  }
+                >
+                  <span className="text-muted-foreground">[{c.level}] </span>
+                  {c.message}
+                </li>
+              ))}
+            </ul>
+          ))}
       </div>
     </div>
   );

@@ -1,5 +1,5 @@
-import type { Generator } from '../index.js';
-import { buildUrl, bodyText, effectiveHeaders } from '../util.js';
+import type { Generator } from '../index';
+import { buildUrl, bodyText, effectiveHeaders } from '../util';
 
 export const swiftUrlSession: Generator = {
   id: 'swift-urlsession',

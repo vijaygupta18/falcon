@@ -1,5 +1,5 @@
-import type { Generator } from '../index.js';
-import { activeKVs, buildUrl, bodyText, effectiveHeaders, shellQuote } from '../util.js';
+import type { Generator } from '../index';
+import { activeKVs, buildUrl, bodyText, effectiveHeaders, shellQuote } from '../util';
 
 export const curl: Generator = {
   id: 'curl',

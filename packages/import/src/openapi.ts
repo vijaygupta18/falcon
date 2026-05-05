@@ -1,4 +1,4 @@
-import type { FalconImportedCollection, FalconImportedFolder, FalconImportedLeafRequest } from './postman.js';
+import type { FalconImportedCollection, FalconImportedFolder, FalconImportedLeafRequest } from './postman';
 import type { RequestBody, RequestDescriptor } from '@falcon/types';
 
 export async function fromOpenApi(spec: unknown): Promise<FalconImportedCollection> {

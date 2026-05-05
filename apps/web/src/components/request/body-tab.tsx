@@ -1,5 +1,8 @@
 'use client';
 
+import { KVTable } from './kv-table';
+import type { KV } from './types';
+
 const KINDS = [
   { id: 'NONE', label: 'none' },
   { id: 'RAW', label: 'raw' },
@@ -16,6 +19,10 @@ export function BodyTab({
   onTextChange,
   language,
   onLanguageChange,
+  urlencoded,
+  onUrlencodedChange,
+  formdata,
+  onFormdataChange,
 }: {
   kind: 'NONE' | 'RAW' | 'URLENCODED' | 'FORM_DATA';
   onKindChange: (k: 'NONE' | 'RAW' | 'URLENCODED' | 'FORM_DATA') => void;
@@ -23,6 +30,10 @@ export function BodyTab({
   onTextChange: (t: string) => void;
   language: 'json' | 'xml' | 'text';
   onLanguageChange: (l: 'json' | 'xml' | 'text') => void;
+  urlencoded: KV[];
+  onUrlencodedChange: (rows: KV[]) => void;
+  formdata: KV[];
+  onFormdataChange: (rows: KV[]) => void;
 }) {
   return (
     <div className="flex h-full flex-col">
@@ -51,15 +62,13 @@ export function BodyTab({
           </select>
         )}
       </div>
-      <div className="flex-1 overflow-hidden">
+      <div className="flex-1 overflow-auto">
         {kind === 'RAW' && (
           <textarea
             value={text}
             onChange={(e) => onTextChange(e.target.value)}
             spellCheck={false}
-            placeholder={
-              language === 'json' ? '{\n  "key": "value"\n}' : 'Body text…'
-            }
+            placeholder={language === 'json' ? '{\n  "key": "value"\n}' : 'Body…'}
             className="size-full resize-none bg-transparent p-3 font-mono text-xs outline-none placeholder:text-muted-foreground/50"
           />
         )}
@@ -69,14 +78,10 @@ export function BodyTab({
           </div>
         )}
         {kind === 'URLENCODED' && (
-          <div className="grid h-full place-items-center text-xs text-muted-foreground">
-            URL-encoded form editor — coming next phase.
-          </div>
+          <KVTable rows={urlencoded} onChange={onUrlencodedChange} keyPlaceholder="Key" />
         )}
         {kind === 'FORM_DATA' && (
-          <div className="grid h-full place-items-center text-xs text-muted-foreground">
-            multipart/form-data editor — coming next phase.
-          </div>
+          <KVTable rows={formdata} onChange={onFormdataChange} keyPlaceholder="Field" />
         )}
       </div>
     </div>

@@ -1,5 +1,5 @@
-import type { Generator } from '../index.js';
-import { buildUrl, bodyText, effectiveHeaders, pyString } from '../util.js';
+import type { Generator } from '../index';
+import { buildUrl, bodyText, effectiveHeaders, pyString } from '../util';
 
 export const pythonRequests: Generator = {
   id: 'python-requests',

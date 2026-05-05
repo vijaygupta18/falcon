@@ -1,5 +1,5 @@
-import type { Generator } from '../index.js';
-import { buildUrl, bodyText, effectiveHeaders, shellQuote } from '../util.js';
+import type { Generator } from '../index';
+import { buildUrl, bodyText, effectiveHeaders, shellQuote } from '../util';
 
 // Plain POSIX sh fallback that uses `curl` under the hood. Useful for `sh -c '...'`.
 export const shellAjax: Generator = {

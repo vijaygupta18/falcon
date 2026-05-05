@@ -1,5 +1,5 @@
-import type { Generator } from '../index.js';
-import { buildUrl, bodyText, effectiveHeaders, shellQuote } from '../util.js';
+import type { Generator } from '../index';
+import { buildUrl, bodyText, effectiveHeaders, shellQuote } from '../util';
 
 export const wget: Generator = {
   id: 'wget',

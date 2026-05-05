@@ -1,4 +1,4 @@
-import type { FalconImportedCollection, FalconImportedFolder, FalconImportedLeafRequest } from './postman.js';
+import type { FalconImportedCollection, FalconImportedFolder, FalconImportedLeafRequest } from './postman';
 
 interface InsomniaResource {
   _id: string;

@@ -1,4 +1,4 @@
-import type { FalconImportedCollection, FalconImportedLeafRequest } from './postman.js';
+import type { FalconImportedCollection, FalconImportedLeafRequest } from './postman';
 import type { RequestBody, RequestDescriptor } from '@falcon/types';
 
 interface HarEntry {
