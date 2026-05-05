@@ -107,6 +107,9 @@ importers:
       '@falcon/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@falcon/templating':
+        specifier: workspace:*
+        version: link:../../packages/templating
       '@falcon/types':
         specifier: workspace:*
         version: link:../../packages/types

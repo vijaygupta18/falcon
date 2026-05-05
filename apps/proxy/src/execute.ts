@@ -1,4 +1,4 @@
-import { request as undiciRequest, Agent } from 'undici';
+import { request as undiciRequest, Agent, interceptors } from 'undici';
 import { performance } from 'node:perf_hooks';
 import { resolve as dnsResolve } from 'node:dns/promises';
 import { isIP } from 'node:net';
@@ -8,12 +8,16 @@ import { buildBody } from './body.js';
 import { interpolate } from '@falcon/templating';
 import { isPrivateIp } from './ssrf.js';
 
-const dispatcher = new Agent({
+const baseDispatcher = new Agent({
   keepAliveTimeout: 30_000,
   connectTimeout: 10_000,
   pipelining: 1,
   allowH2: true,
 });
+
+const followingDispatcher = baseDispatcher.compose(
+  interceptors.redirect({ maxRedirections: 10 }),
+);
 
 const ALLOW_PRIVATE = process.env.PROXY_ALLOW_PRIVATE === '1';
 
@@ -43,8 +47,7 @@ export async function execute(descriptor: RequestDescriptor): Promise<ResponseDe
     method: req.method as any,
     headers: Object.fromEntries(headers),
     body: body ?? undefined,
-    dispatcher,
-    maxRedirections: req.settings.followRedirects ? req.settings.maxRedirects : 0,
+    dispatcher: req.settings.followRedirects ? followingDispatcher : baseDispatcher,
     headersTimeout: req.settings.timeoutMs,
     bodyTimeout: req.settings.timeoutMs,
   });

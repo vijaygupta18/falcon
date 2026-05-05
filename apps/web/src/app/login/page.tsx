@@ -48,6 +48,15 @@ export default async function LoginPage() {
           </button>
         </form>
 
+        {process.env.NODE_ENV !== 'production' && (
+          <a
+            href="/api/dev-login"
+            className="mt-3 inline-flex h-9 w-full items-center justify-center rounded-md border border-dashed bg-background px-4 text-xs text-muted-foreground transition hover:bg-muted"
+          >
+            Dev: sign in as demo user
+          </a>
+        )}
+
         <p className="mt-6 text-center text-xs text-muted-foreground">
           By continuing you agree to the absence of dark patterns.
         </p>

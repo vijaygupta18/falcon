@@ -12,6 +12,7 @@
   "dependencies": {
     "@falcon/db": "workspace:*",
     "@falcon/types": "workspace:*",
+    "@falcon/templating": "workspace:*",
     "fastify": "^5.2.1",
     "undici": "^7.2.0",
     "ws": "^8.18.0",
