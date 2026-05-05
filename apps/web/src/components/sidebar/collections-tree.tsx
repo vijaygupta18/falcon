@@ -85,7 +85,11 @@ export function CollectionsTree({ collections }: { collections: CollectionNode[]
                   {isOpen ? <ChevronDown className="size-3" /> : <ChevronRight className="size-3" />}
                 </button>
               }
-              label={c.name}
+              label={
+                <Link href={`/app/c/${c.id}`} className="block flex-1 truncate font-medium">
+                  {c.name}
+                </Link>
+              }
               menu={
                 <NodeMenu
                   onAddRequest={() =>
