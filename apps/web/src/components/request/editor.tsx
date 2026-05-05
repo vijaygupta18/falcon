@@ -17,6 +17,7 @@ import { SaveDialog } from './save-dialog';
 import { ProtocolPicker } from './protocol-picker';
 import { WsEditor } from './ws-editor';
 import { GraphQlEditor } from './graphql-editor';
+import { CollabInput } from './collab-input';
 import type { KV } from './types';
 
 const TABS = ['Params', 'Headers', 'Body', 'Auth', 'Pre-request', 'Tests', 'Settings'] as const;
@@ -231,14 +232,16 @@ export function RequestEditor({
         {protocol === 'HTTP' && (
         <div className="flex items-center gap-2 px-3 pt-2 pb-3">
           <MethodPicker value={method} onChange={setMethod} />
-          <input
+          <CollabInput
+            docName={savedId ? `request:${savedId}` : undefined}
+            field="url"
             value={url}
-            onChange={(e) => setUrl(e.target.value)}
+            onChange={setUrl}
             onKeyDown={(e) => {
               if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') send();
             }}
             placeholder="https://api.example.com/endpoint  (use {{var}} for environment vars)"
-            className="h-9 flex-1 rounded-md border bg-muted/30 px-3 font-mono text-sm outline-none focus:border-primary"
+            className="h-9 w-full rounded-md border bg-muted/30 px-3 font-mono text-sm outline-none focus:border-primary"
           />
           <button
             type="button"
