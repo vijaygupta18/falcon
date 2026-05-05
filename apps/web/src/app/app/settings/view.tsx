@@ -11,6 +11,7 @@ import {
   renameWorkspace,
   cancelInvitation,
 } from '@/app/actions/workspace-admin';
+import { ApiKeysSection } from '@/components/settings/api-keys';
 
 const ROLES = ['OWNER', 'ADMIN', 'EDITOR', 'VIEWER'] as const;
 
@@ -31,6 +32,7 @@ interface Invitation {
 
 export function SettingsView({
   workspace,
+  apiKeys,
 }: {
   workspace: {
     id: string;
@@ -41,6 +43,7 @@ export function SettingsView({
     members: Member[];
     invitations: Invitation[];
   };
+  apiKeys: Array<{ id: string; name: string; lastUsedAt: string | null; createdAt: string }>;
 }) {
   const router = useRouter();
   const [name, setName] = useState(workspace.name);
@@ -219,6 +222,8 @@ export function SettingsView({
             Invited users see this workspace after accepting via email link (Mailhog at <a href="http://localhost:8025" className="underline">localhost:8025</a> for dev).
           </p>
         </Card>
+
+        <ApiKeysSection keys={apiKeys} />
       </div>
     </div>
   );

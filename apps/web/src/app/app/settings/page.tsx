@@ -1,17 +1,21 @@
 import { db } from '@falcon/db';
 import { getActiveWorkspace } from '@/lib/workspace';
 import { SettingsView } from './view';
+import { listApiKeys } from '@/app/actions/api-keys';
 
 export default async function SettingsPage() {
   const { workspace } = await getActiveWorkspace();
-  const ws = await db.workspace.findUnique({
-    where: { id: workspace.id },
-    include: {
-      org: true,
-      members: { include: { user: true } },
-      invitations: { where: { acceptedAt: null }, orderBy: { createdAt: 'desc' } },
-    },
-  });
+  const [ws, apiKeys] = await Promise.all([
+    db.workspace.findUnique({
+      where: { id: workspace.id },
+      include: {
+        org: true,
+        members: { include: { user: true } },
+        invitations: { where: { acceptedAt: null }, orderBy: { createdAt: 'desc' } },
+      },
+    }),
+    listApiKeys(),
+  ]);
   if (!ws) throw new Error('Workspace not found');
   return (
     <SettingsView
@@ -36,6 +40,7 @@ export default async function SettingsPage() {
           createdAt: i.createdAt.toISOString(),
         })),
       }}
+      apiKeys={apiKeys}
     />
   );
 }

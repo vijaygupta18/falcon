@@ -17,6 +17,7 @@ import { listCollections } from '@/app/actions/collections';
 import { listEnvironments } from '@/app/actions/environments';
 import { CollectionsTree } from './sidebar/collections-tree';
 import { ActiveEnvSwitcher } from './sidebar/active-env';
+import { PostbotButton } from './postbot/postbot-button';
 import { UserMenu } from './user-menu';
 import { WorkspaceSwitcher } from './workspace-switcher';
 import { CommandPalette } from './command-palette';
@@ -60,6 +61,7 @@ export async function AppShell({ children }: { children: ReactNode }) {
         </div>
         <div className="flex items-center gap-2">
           <ActiveEnvSwitcher envs={envInfo.envs} />
+          <PostbotButton />
           <UserMenu user={session.user as User} />
         </div>
       </header>

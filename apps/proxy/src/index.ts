@@ -1,8 +1,15 @@
 import Fastify from 'fastify';
-import { execute } from './execute.js';
+import websocket from '@fastify/websocket';
+import { execute } from './execute';
+import { registerWsBridge } from './ws';
 import { RequestDescriptorSchema } from '@falcon/types';
 
 const app = Fastify({ logger: { level: process.env.LOG_LEVEL ?? 'info' } });
+
+app.register(async (instance) => {
+  await instance.register(websocket);
+  registerWsBridge(instance);
+});
 
 app.get('/health', () => ({ ok: true, service: 'falcon-proxy' }));
 

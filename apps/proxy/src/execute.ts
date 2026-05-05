@@ -3,10 +3,10 @@ import { performance } from 'node:perf_hooks';
 import { resolve as dnsResolve } from 'node:dns/promises';
 import { isIP } from 'node:net';
 import type { RequestDescriptor, ResponseDescriptor } from '@falcon/types';
-import { applyAuth } from './auth/index.js';
-import { buildBody } from './body.js';
+import { applyAuth } from './auth/index';
+import { buildBody } from './body';
 import { interpolate } from '@falcon/templating';
-import { isPrivateIp } from './ssrf.js';
+import { isPrivateIp } from './ssrf';
 
 const baseDispatcher = new Agent({
   keepAliveTimeout: 30_000,

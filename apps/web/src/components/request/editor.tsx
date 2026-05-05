@@ -14,6 +14,9 @@ import { ScriptTab } from './script-tab';
 import { ResponsePanel } from './response-panel';
 import { CodeGenDialog } from './code-gen';
 import { SaveDialog } from './save-dialog';
+import { ProtocolPicker } from './protocol-picker';
+import { WsEditor } from './ws-editor';
+import { GraphQlEditor } from './graphql-editor';
 import type { KV } from './types';
 
 const TABS = ['Params', 'Headers', 'Body', 'Auth', 'Pre-request', 'Tests', 'Settings'] as const;
@@ -50,6 +53,7 @@ export function RequestEditor({
   const [savedId, setSavedId] = useState<string | null>(initial.id ?? null);
   const [collectionId, setCollectionId] = useState(initial.collectionId ?? '');
   const [folderId, setFolderId] = useState(initial.folderId ?? null);
+  const [protocol, setProtocol] = useState<'HTTP' | 'GRAPHQL' | 'WEBSOCKET'>('HTTP');
 
   const [method, setMethod] = useState(initial.method ?? 'GET');
   const [url, setUrl] = useState(initial.url ?? 'https://httpbin.org/get');
@@ -179,6 +183,7 @@ export function RequestEditor({
     <div className="grid h-full grid-rows-[auto_1fr]">
       <div className="border-b">
         <div className="flex items-center gap-2 px-3 pt-2.5 text-xs">
+          <ProtocolPicker value={protocol} onChange={setProtocol} />
           <input
             value={name}
             onChange={(e) => setName(e.target.value)}
@@ -215,6 +220,15 @@ export function RequestEditor({
           </div>
         </div>
 
+        {protocol !== 'HTTP' && (
+          <div className="px-3 py-2 text-xs text-muted-foreground">
+            {protocol === 'GRAPHQL'
+              ? 'GraphQL: write your query, set variables, send.'
+              : 'WebSocket: connect, send/receive messages.'}
+          </div>
+        )}
+
+        {protocol === 'HTTP' && (
         <div className="flex items-center gap-2 px-3 pt-2 pb-3">
           <MethodPicker value={method} onChange={setMethod} />
           <input
@@ -236,8 +250,12 @@ export function RequestEditor({
             Send
           </button>
         </div>
+        )}
       </div>
 
+      {protocol === 'WEBSOCKET' && <WsEditor />}
+      {protocol === 'GRAPHQL' && <GraphQlEditor />}
+      {protocol === 'HTTP' && (
       <div className="grid grid-cols-2 overflow-hidden">
         <div className="flex flex-col overflow-hidden border-r">
           <div className="flex items-center gap-1 border-b px-2">
@@ -294,8 +312,15 @@ export function RequestEditor({
             )}
           </div>
         </div>
-        <ResponsePanel response={response} error={error} pending={pending} />
+        <ResponsePanel
+          response={response}
+          error={error}
+          pending={pending}
+          requestId={savedId ?? undefined}
+          requestSnapshot={buildDescriptor()}
+        />
       </div>
+      )}
 
       <CodeGenDialog
         open={showCodeGen}

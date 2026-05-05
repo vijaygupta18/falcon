@@ -1,12 +1,12 @@
 import type { RequestDescriptor } from '@falcon/types';
-import { signAwsSigV4 } from './aws-sigv4.js';
-import { applyOAuth1 } from './oauth1.js';
-import { applyOAuth2 } from './oauth2.js';
-import { applyDigest } from './digest.js';
-import { applyHawk } from './hawk.js';
-import { applyNtlm } from './ntlm.js';
-import { applyAkamai } from './akamai.js';
-import { applyAsap } from './asap.js';
+import { signAwsSigV4 } from './aws-sigv4';
+import { applyOAuth1 } from './oauth1';
+import { applyOAuth2 } from './oauth2';
+import { applyDigest } from './digest';
+import { applyHawk } from './hawk';
+import { applyNtlm } from './ntlm';
+import { applyAkamai } from './akamai';
+import { applyAsap } from './asap';
 
 /** Mutate `headers` (and possibly `target` query string) to apply the configured auth. */
 export async function applyAuth(

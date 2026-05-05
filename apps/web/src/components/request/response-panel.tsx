@@ -1,20 +1,28 @@
 'use client';
 
-import { useState } from 'react';
-import { CheckCircle2, AlertCircle, Loader2 } from 'lucide-react';
+import { useState, useTransition } from 'react';
+import { CheckCircle2, AlertCircle, Loader2, BookmarkPlus, Copy, Check } from 'lucide-react';
+import { saveAsExample } from '@/app/actions/examples';
 
-const TABS = ['Pretty', 'Raw', 'Headers', 'Tests', 'Console'] as const;
+const TABS = ['Pretty', 'Raw', 'Headers', 'Cookies', 'Tests', 'Console'] as const;
 
 export function ResponsePanel({
   response,
   error,
   pending,
+  requestId,
+  requestSnapshot,
 }: {
   response: any | null;
   error: string | null;
   pending: boolean;
+  requestId?: string;
+  requestSnapshot?: any;
 }) {
   const [tab, setTab] = useState<(typeof TABS)[number]>('Pretty');
+  const [copied, setCopied] = useState(false);
+  const [savingExample, startSave] = useTransition();
+  const [savedToast, setSavedToast] = useState<string | null>(null);
 
   if (pending && !response) {
     return (
@@ -58,6 +66,7 @@ export function ResponsePanel({
   const consoleEntries = response.console ?? [];
   const passed = tests.filter((t: any) => t.passed).length;
   const failed = tests.length - passed;
+  const cookies = parseCookies(response.headers ?? []);
 
   let pretty = response.bodyText ?? '';
   if (isJson) {
@@ -67,6 +76,33 @@ export function ResponsePanel({
       // leave raw
     }
   }
+
+  const copyBody = async () => {
+    await navigator.clipboard.writeText(response.bodyText ?? '');
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1200);
+  };
+
+  const handleSaveExample = () => {
+    if (!requestId) return;
+    const name = window.prompt('Example name?', `${status} response`);
+    if (!name) return;
+    startSave(async () => {
+      try {
+        await saveAsExample({
+          requestId,
+          name,
+          request: requestSnapshot ?? {},
+          response,
+        });
+        setSavedToast('Saved as example');
+        setTimeout(() => setSavedToast(null), 1800);
+      } catch (e) {
+        setSavedToast(`Failed: ${(e as Error).message}`);
+        setTimeout(() => setSavedToast(null), 2400);
+      }
+    });
+  };
 
   return (
     <div className="flex h-full flex-col">
@@ -87,9 +123,29 @@ export function ResponsePanel({
             tests {passed}/{tests.length}
           </span>
         )}
-        <span className="ml-auto truncate text-muted-foreground" title={ct}>
-          {ct}
-        </span>
+        <div className="ml-auto flex items-center gap-1">
+          {savedToast && <span className="text-[11px] text-success">{savedToast}</span>}
+          <button
+            type="button"
+            onClick={copyBody}
+            className="inline-flex h-6 items-center gap-1 rounded border px-1.5 text-[11px] text-muted-foreground transition hover:bg-muted hover:text-foreground"
+            title="Copy body"
+          >
+            {copied ? <Check className="size-3" /> : <Copy className="size-3" />}
+          </button>
+          {requestId && (
+            <button
+              type="button"
+              onClick={handleSaveExample}
+              disabled={savingExample}
+              className="inline-flex h-6 items-center gap-1 rounded border px-1.5 text-[11px] text-muted-foreground transition hover:bg-muted hover:text-foreground disabled:opacity-50"
+              title="Save as example (used by mocks)"
+            >
+              <BookmarkPlus className="size-3" />
+              Save example
+            </button>
+          )}
+        </div>
       </div>
       <div className="flex items-center gap-1 border-b px-2">
         {TABS.map((t) => (
@@ -109,6 +165,9 @@ export function ResponsePanel({
               <span className={`ml-1 rounded px-1 ${failed ? 'bg-destructive/20 text-destructive' : 'bg-success/20 text-success'}`}>
                 {tests.length}
               </span>
+            )}
+            {t === 'Cookies' && cookies.length > 0 && (
+              <span className="ml-1 rounded bg-muted px-1 text-muted-foreground">{cookies.length}</span>
             )}
           </button>
         ))}
@@ -132,8 +191,37 @@ export function ResponsePanel({
             </tbody>
           </table>
         )}
-        {tab === 'Tests' && (
-          tests.length === 0 ? (
+        {tab === 'Cookies' &&
+          (cookies.length === 0 ? (
+            <div className="grid h-full place-items-center text-xs text-muted-foreground">
+              No Set-Cookie headers in this response.
+            </div>
+          ) : (
+            <table className="w-full text-xs">
+              <thead className="text-[10px] uppercase tracking-wide text-muted-foreground">
+                <tr>
+                  <th className="border-b px-3 py-1.5 text-left">Name</th>
+                  <th className="border-b px-3 py-1.5 text-left">Value</th>
+                  <th className="border-b px-3 py-1.5 text-left">Path</th>
+                  <th className="border-b px-3 py-1.5 text-left">Expires</th>
+                  <th className="border-b px-3 py-1.5 text-left">Flags</th>
+                </tr>
+              </thead>
+              <tbody>
+                {cookies.map((c, i) => (
+                  <tr key={i} className="border-b">
+                    <td className="px-3 py-1.5 font-mono">{c.name}</td>
+                    <td className="px-3 py-1.5 font-mono">{c.value}</td>
+                    <td className="px-3 py-1.5 font-mono text-muted-foreground">{c.path ?? '/'}</td>
+                    <td className="px-3 py-1.5 text-muted-foreground">{c.expires ?? '—'}</td>
+                    <td className="px-3 py-1.5 text-muted-foreground">{c.flags.join(' ')}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ))}
+        {tab === 'Tests' &&
+          (tests.length === 0 ? (
             <div className="grid h-full place-items-center text-xs text-muted-foreground">
               No tests defined for this request.
             </div>
@@ -158,8 +246,7 @@ export function ResponsePanel({
                 </li>
               ))}
             </ul>
-          )
-        )}
+          ))}
         {tab === 'Console' &&
           (consoleEntries.length === 0 ? (
             <div className="grid h-full place-items-center text-xs text-muted-foreground">
@@ -188,6 +275,45 @@ export function ResponsePanel({
       </div>
     </div>
   );
+}
+
+interface ParsedCookie {
+  name: string;
+  value: string;
+  path?: string;
+  expires?: string;
+  flags: string[];
+}
+
+function parseCookies(headers: Array<{ key: string; value: string }>): ParsedCookie[] {
+  const out: ParsedCookie[] = [];
+  for (const h of headers) {
+    if (h.key.toLowerCase() !== 'set-cookie') continue;
+    // Set-Cookie can be multiple values comma-separated, but commas occur inside Expires too.
+    // Simplest: split on `, ` only when followed by a key-like pattern.
+    const parts = h.value.split(/,(?=\s*[A-Za-z0-9_-]+=)/);
+    for (const part of parts) {
+      const segs = part.split(';').map((s) => s.trim());
+      const first = segs.shift() ?? '';
+      const eq = first.indexOf('=');
+      if (eq < 0) continue;
+      const cookie: ParsedCookie = {
+        name: first.slice(0, eq),
+        value: first.slice(eq + 1),
+        flags: [],
+      };
+      for (const s of segs) {
+        const lower = s.toLowerCase();
+        if (lower.startsWith('path=')) cookie.path = s.slice(5);
+        else if (lower.startsWith('expires=')) cookie.expires = s.slice(8);
+        else if (lower.startsWith('max-age=')) cookie.flags.push(s);
+        else if (lower.startsWith('domain=')) cookie.flags.push(s);
+        else if (lower) cookie.flags.push(s);
+      }
+      out.push(cookie);
+    }
+  }
+  return out;
 }
 
 function formatBytes(n: number): string {
