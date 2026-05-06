@@ -1,4 +1,5 @@
 import type { RequestDescriptor } from '@falcon/types';
+import { buildType1 } from './ntlm-msg';
 
 interface NtlmAuth {
   type: 'NTLM';
@@ -9,20 +10,16 @@ interface NtlmAuth {
 }
 
 /**
- * NTLM is a 3-step challenge: NEGOTIATE → CHALLENGE → AUTHENTICATE.
- * The full handshake requires multiple HTTP round-trips with the same TCP connection.
- * For v1 we implement the type-1 NEGOTIATE message; the proxy retry loop is wired in execute.ts (TODO).
+ * Type-1 NEGOTIATE message. Server replies 401 with a Type-2 CHALLENGE
+ * (parsed in execute.ts). Type-3 AUTHENTICATE is computed there from the
+ * challenge + credentials and sent on the retry.
  */
 export async function applyNtlm(
   _req: RequestDescriptor,
   _target: URL,
   headers: Map<string, string>,
-  _auth: NtlmAuth,
+  auth: NtlmAuth,
 ): Promise<void> {
-  // TODO: full NTLM implementation. For now, send the negotiate header to trigger the challenge.
-  // The actual handshake will be completed by a wrapper in execute.ts using `httpntlm` semantics.
-  headers.set(
-    'authorization',
-    'NTLM TlRMTVNTUAABAAAAB4IIogAAAAAAAAAAAAAAAAAAAAAGAbEdAAAADw==',
-  );
+  const t1 = buildType1(auth.domain ?? '', auth.workstation ?? '');
+  headers.set('authorization', `NTLM ${t1.toString('base64')}`);
 }

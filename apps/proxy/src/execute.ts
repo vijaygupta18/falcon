@@ -7,6 +7,7 @@ import { applyAuth } from './auth/index';
 import { buildBody } from './body';
 import { interpolate } from '@falcon/templating';
 import { isPrivateIp } from './ssrf';
+import { buildType3, parseType2 } from './auth/ntlm-msg';
 
 const baseDispatcher = new Agent({
   keepAliveTimeout: 30_000,
@@ -65,7 +66,22 @@ export async function execute(descriptor: RequestDescriptor): Promise<ResponseDe
         const merged: any = { ...req.auth, ...parsed };
         await applyAuth({ ...req, auth: merged }, target, headers, body);
       }
-      // (NTLM full handshake is multi-step; for v1 we just retry with whatever the auth helper produced.)
+      if (req.auth.type === 'NTLM' && /ntlm\s+/i.test(challengeStr)) {
+        const b64 = challengeStr.replace(/^ntlm\s+/i, '').trim();
+        try {
+          const t2 = parseType2(Buffer.from(b64, 'base64'));
+          const t3 = buildType3(
+            t2,
+            req.auth.username,
+            req.auth.password,
+            req.auth.domain ?? '',
+            req.auth.workstation ?? '',
+          );
+          headers.set('authorization', `NTLM ${t3.toString('base64')}`);
+        } catch {
+          /* fall through with old header */
+        }
+      }
       res = await undiciRequest(target, {
         method: req.method as any,
         headers: Object.fromEntries(headers),

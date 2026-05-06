@@ -22,6 +22,7 @@ import { MqttEditor } from './mqtt-editor';
 import { SseEditor } from './sse-editor';
 import { SoapEditor } from './soap-editor';
 import { CollabInput } from './collab-input';
+import { useRequestSync } from '@/lib/use-request-sync';
 import type { KV } from './types';
 
 const TABS = ['Params', 'Headers', 'Body', 'Auth', 'Pre-request', 'Tests', 'Settings'] as const;
@@ -106,6 +107,24 @@ export function RequestEditor({
   const [savePending, startSave] = useTransition();
   const [showCodeGen, setShowCodeGen] = useState(false);
   const [showSave, setShowSave] = useState(false);
+
+  // Real-time collab on every field for saved requests.
+  useRequestSync({
+    docName: savedId ? `request:${savedId}` : undefined,
+    fields: ['method', 'headers', 'params', 'bodyKind', 'bodyText', 'bodyLang', 'auth', 'preScript', 'testScript'] as const,
+    state: { method, headers, params, bodyKind, bodyText, bodyLang, auth, preScript, testScript } as any,
+    onRemote: (patch) => {
+      if (patch.method !== undefined) setMethod(patch.method as any);
+      if (patch.headers !== undefined) setHeaders(patch.headers as any);
+      if (patch.params !== undefined) setParams(patch.params as any);
+      if (patch.bodyKind !== undefined) setBodyKind(patch.bodyKind as any);
+      if (patch.bodyText !== undefined) setBodyText(patch.bodyText as any);
+      if (patch.bodyLang !== undefined) setBodyLang(patch.bodyLang as any);
+      if (patch.auth !== undefined) setAuth(patch.auth as any);
+      if (patch.preScript !== undefined) setPreScript(patch.preScript as any);
+      if (patch.testScript !== undefined) setTestScript(patch.testScript as any);
+    },
+  });
 
   const buildBody = () =>
     bodyKind === 'NONE'
