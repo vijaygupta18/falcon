@@ -7,6 +7,10 @@ const PROTOCOLS = [
   { id: 'HTTP', label: 'HTTP' },
   { id: 'GRAPHQL', label: 'GraphQL' },
   { id: 'WEBSOCKET', label: 'WebSocket' },
+  { id: 'GRPC', label: 'gRPC' },
+  { id: 'MQTT', label: 'MQTT' },
+  { id: 'SOAP', label: 'SOAP' },
+  { id: 'SSE', label: 'Server-Sent Events' },
 ] as const;
 
 export function ProtocolPicker({
@@ -14,7 +18,7 @@ export function ProtocolPicker({
   onChange,
 }: {
   value: string;
-  onChange: (v: 'HTTP' | 'GRAPHQL' | 'WEBSOCKET') => void;
+  onChange: (v: 'HTTP' | 'GRAPHQL' | 'WEBSOCKET' | 'GRPC' | 'MQTT' | 'SOAP' | 'SSE') => void;
 }) {
   const current = PROTOCOLS.find((p) => p.id === value) ?? PROTOCOLS[0];
   return (
@@ -32,7 +36,7 @@ export function ProtocolPicker({
         <DropdownMenu.Content
           align="start"
           sideOffset={4}
-          className="w-40 rounded-md border bg-card p-1 text-xs shadow-md"
+          className="w-44 rounded-md border bg-card p-1 text-xs shadow-md"
         >
           {PROTOCOLS.map((p) => (
             <DropdownMenu.Item

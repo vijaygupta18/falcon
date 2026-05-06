@@ -17,6 +17,10 @@ import { SaveDialog } from './save-dialog';
 import { ProtocolPicker } from './protocol-picker';
 import { WsEditor } from './ws-editor';
 import { GraphQlEditor } from './graphql-editor';
+import { GrpcEditor } from './grpc-editor';
+import { MqttEditor } from './mqtt-editor';
+import { SseEditor } from './sse-editor';
+import { SoapEditor } from './soap-editor';
 import { CollabInput } from './collab-input';
 import type { KV } from './types';
 
@@ -258,6 +262,10 @@ export function RequestEditor({
 
       {protocol === 'WEBSOCKET' && <WsEditor />}
       {protocol === 'GRAPHQL' && <GraphQlEditor />}
+      {protocol === 'GRPC' && <GrpcEditor />}
+      {protocol === 'MQTT' && <MqttEditor />}
+      {protocol === 'SSE' && <SseEditor />}
+      {protocol === 'SOAP' && <SoapEditor />}
       {protocol === 'HTTP' && (
       <div className="grid grid-cols-2 overflow-hidden">
         <div className="flex flex-col overflow-hidden border-r">
