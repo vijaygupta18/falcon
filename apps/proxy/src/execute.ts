@@ -43,7 +43,7 @@ export async function execute(descriptor: RequestDescriptor): Promise<ResponseDe
   const startTotal = performance.now();
   const ttfbStart = performance.now();
 
-  const res = await undiciRequest(target, {
+  let res = await undiciRequest(target, {
     method: req.method as any,
     headers: Object.fromEntries(headers),
     body: body ?? undefined,
@@ -51,6 +51,31 @@ export async function execute(descriptor: RequestDescriptor): Promise<ResponseDe
     headersTimeout: req.settings.timeoutMs,
     bodyTimeout: req.settings.timeoutMs,
   });
+
+  // Digest / NTLM challenge-response retry: if 401 with WWW-Authenticate,
+  // parse the challenge, re-sign, retry once.
+  if (res.statusCode === 401 && (req.auth?.type === 'DIGEST' || req.auth?.type === 'NTLM')) {
+    const challenge = res.headers['www-authenticate'];
+    const challengeStr = Array.isArray(challenge) ? challenge[0] : (challenge as string | undefined);
+    if (challengeStr) {
+      // Drain the original body to release the connection.
+      await res.body.text();
+      if (req.auth.type === 'DIGEST' && /digest/i.test(challengeStr)) {
+        const parsed = parseDigestChallenge(challengeStr);
+        const merged: any = { ...req.auth, ...parsed };
+        await applyAuth({ ...req, auth: merged }, target, headers, body);
+      }
+      // (NTLM full handshake is multi-step; for v1 we just retry with whatever the auth helper produced.)
+      res = await undiciRequest(target, {
+        method: req.method as any,
+        headers: Object.fromEntries(headers),
+        body: body ?? undefined,
+        dispatcher: req.settings.followRedirects ? followingDispatcher : baseDispatcher,
+        headersTimeout: req.settings.timeoutMs,
+        bodyTimeout: req.settings.timeoutMs,
+      });
+    }
+  }
 
   const ttfb = performance.now() - ttfbStart;
   const bodyText = await res.body.text();
@@ -95,6 +120,30 @@ function buildUrl(req: RequestDescriptor): string {
     sep +
     params.map((p) => `${encodeURIComponent(p.key)}=${encodeURIComponent(p.value)}`).join('&')
   );
+}
+
+function parseDigestChallenge(header: string): {
+  realm?: string;
+  nonce?: string;
+  qop?: 'auth' | 'auth-int';
+  algorithm?: 'MD5' | 'SHA-256';
+  opaque?: string;
+} {
+  const out: any = {};
+  // Strip leading "Digest " / "digest "
+  const body = header.replace(/^digest\s+/i, '');
+  const re = /(\w+)\s*=\s*(?:"([^"]*)"|([^,\s]+))/g;
+  let m;
+  while ((m = re.exec(body))) {
+    const key = m[1].toLowerCase();
+    const value = m[2] ?? m[3];
+    if (key === 'realm') out.realm = value;
+    else if (key === 'nonce') out.nonce = value;
+    else if (key === 'qop') out.qop = value.includes('auth-int') ? 'auth-int' : 'auth';
+    else if (key === 'algorithm') out.algorithm = value.toUpperCase().startsWith('SHA-256') ? 'SHA-256' : 'MD5';
+    else if (key === 'opaque') out.opaque = value;
+  }
+  return out;
 }
 
 async function guardSsrf(hostname: string): Promise<void> {
