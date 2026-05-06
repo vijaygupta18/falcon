@@ -2,6 +2,7 @@ import { notFound } from 'next/navigation';
 import { db } from '@falcon/db';
 import { getActiveWorkspace } from '@/lib/workspace';
 import { CollectionRunner } from './runner';
+import { CollectionActions } from './actions';
 import Link from 'next/link';
 
 export default async function CollectionPage({ params }: { params: Promise<{ id: string }> }) {
@@ -18,14 +19,31 @@ export default async function CollectionPage({ params }: { params: Promise<{ id:
 
   return (
     <div className="flex h-full flex-col overflow-hidden">
-      <div className="border-b px-4 py-3">
-        <h1 className="text-sm font-semibold">{collection.name}</h1>
-        {collection.description && (
-          <p className="mt-1 text-xs text-muted-foreground">{collection.description}</p>
-        )}
-        <p className="mt-1 text-xs text-muted-foreground">
-          {collection.requests.length} requests · {collection.folders.length} folders
-        </p>
+      <div className="flex items-start justify-between border-b px-4 py-3">
+        <div>
+          <h1 className="text-sm font-semibold">{collection.name}</h1>
+          {collection.description && (
+            <p className="mt-1 text-xs text-muted-foreground">{collection.description}</p>
+          )}
+          <p className="mt-1 text-xs text-muted-foreground">
+            {collection.requests.length} requests · {collection.folders.length} folders
+            {collection.parentForkId && (
+              <>
+                {' '}
+                ·{' '}
+                <Link
+                  href={`/app/c/${collection.parentForkId}`}
+                  className="text-primary hover:underline"
+                >
+                  forked from upstream
+                </Link>
+              </>
+            )}
+          </p>
+        </div>
+        <CollectionActions
+          collection={{ id: collection.id, name: collection.name, parentForkId: collection.parentForkId }}
+        />
       </div>
       <div className="grid flex-1 grid-cols-2 overflow-hidden">
         <div className="overflow-auto border-r p-4">

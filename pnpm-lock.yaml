@@ -313,12 +313,18 @@ importers:
       '@falcon/sandbox':
         specifier: workspace:*
         version: link:../../packages/sandbox
+      '@falcon/templating':
+        specifier: workspace:*
+        version: link:../../packages/templating
       '@falcon/types':
         specifier: workspace:*
         version: link:../../packages/types
       bullmq:
         specifier: ^5.34.5
         version: 5.76.5
+      dotenv:
+        specifier: ^16.4.7
+        version: 16.6.1
       ioredis:
         specifier: ^5.4.2
         version: 5.10.1

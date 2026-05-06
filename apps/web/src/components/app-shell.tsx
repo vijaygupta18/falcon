@@ -41,9 +41,12 @@ const QUICK_NAV: Array<{ href: string; label: string; icon: typeof Folder; key: 
   { key: 'mocks', href: '/app/mocks', label: 'Mock servers', icon: Server },
   { key: 'monitors', href: '/app/monitors', label: 'Monitors', icon: Activity },
   { key: 'flows', href: '/app/flows', label: 'Flows', icon: Workflow },
-  { key: 'apis', href: '/app/apis', label: 'API specs', icon: FileCode2 },
+  { key: 'specs', href: '/app/specs', label: 'API specs', icon: FileCode2 },
+  { key: 'perf', href: '/app/perf', label: 'Perf testing', icon: Activity },
   { key: 'notebooks', href: '/app/notebooks', label: 'Notebooks', icon: BookOpen },
   { key: 'cookies', href: '/app/cookies', label: 'Cookies', icon: Cookie },
+  { key: 'mrs', href: '/app/mrs', label: 'Merge requests', icon: Sparkles },
+  { key: 'capture', href: '/app/capture', label: 'Capture', icon: Sparkles },
   { key: 'activity', href: '/app/activity', label: 'Activity', icon: Sparkles },
 ];
 

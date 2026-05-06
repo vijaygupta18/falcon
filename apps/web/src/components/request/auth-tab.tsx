@@ -136,12 +136,56 @@ export function AuthTab({ value, onChange }: { value: any; onChange: (v: any) =>
             </div>
           </div>
         )}
-        {!['NONE', 'BEARER', 'BASIC', 'API_KEY', 'AWS_SIG_V4'].includes(t) && (
+        {t === 'OAUTH2' && (
+          <div className="space-y-3">
+            <Field label="Auth URL">
+              <input
+                value={value.authUrl ?? ''}
+                onChange={(e) => onChange({ ...value, authUrl: e.target.value })}
+                placeholder="https://idp.example.com/oauth/authorize"
+                className="w-full rounded border bg-transparent px-2 py-1.5 font-mono outline-none"
+              />
+            </Field>
+            <Field label="Token URL">
+              <input
+                value={value.tokenUrl ?? ''}
+                onChange={(e) => onChange({ ...value, tokenUrl: e.target.value })}
+                placeholder="https://idp.example.com/oauth/token"
+                className="w-full rounded border bg-transparent px-2 py-1.5 font-mono outline-none"
+              />
+            </Field>
+            <Field label="Client ID">
+              <input
+                value={value.clientId ?? ''}
+                onChange={(e) => onChange({ ...value, clientId: e.target.value })}
+                className="w-full rounded border bg-transparent px-2 py-1.5 font-mono outline-none"
+              />
+            </Field>
+            <Field label="Scope">
+              <input
+                value={value.scope ?? ''}
+                onChange={(e) => onChange({ ...value, scope: e.target.value })}
+                placeholder="openid profile email"
+                className="w-full rounded border bg-transparent px-2 py-1.5 font-mono outline-none"
+              />
+            </Field>
+            <a
+              href={`/api/oauth2/start?authUrl=${encodeURIComponent(value.authUrl ?? '')}&tokenUrl=${encodeURIComponent(value.tokenUrl ?? '')}&clientId=${encodeURIComponent(value.clientId ?? '')}&scope=${encodeURIComponent(value.scope ?? '')}`}
+              className="inline-flex h-8 items-center rounded-md bg-primary px-3 text-xs font-medium text-primary-foreground transition hover:opacity-90"
+            >
+              Authorize via redirect
+            </a>
+            <p className="text-[10px] text-muted-foreground">
+              Stores the access token in <code>{'{{AUTH_ACCESS_TOKEN}}'}</code> on the active environment. Use it as <code>Bearer {'{{AUTH_ACCESS_TOKEN}}'}</code>.
+            </p>
+          </div>
+        )}
+        {!['NONE', 'BEARER', 'BASIC', 'API_KEY', 'AWS_SIG_V4', 'OAUTH2'].includes(t) && (
           <p className="text-muted-foreground">
             <span className="font-medium text-foreground">
               {TYPES.find(([id]) => id === t)?.[1]}
             </span>{' '}
-            — config UI ships in the next pass; the proxy executor already supports it.
+            — proxy executor implements the signing; UI for this type ships next pass.
           </p>
         )}
       </div>
