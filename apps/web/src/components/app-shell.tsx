@@ -36,6 +36,7 @@ interface User {
 }
 
 const QUICK_NAV: Array<{ href: string; label: string; icon: typeof Folder; key: string }> = [
+  { key: 'collections', href: '/app/collections', label: 'Collections', icon: Folder },
   { key: 'environments', href: '/app/environments', label: 'Environments', icon: Globe },
   { key: 'history', href: '/app/history', label: 'History', icon: HistoryIcon },
   { key: 'mocks', href: '/app/mocks', label: 'Mock servers', icon: Server },
