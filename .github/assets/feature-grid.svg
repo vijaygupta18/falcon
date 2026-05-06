@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 360" role="img" aria-label="Falcon features">
+  <defs>
+    <linearGradient id="cell" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1e293b"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="360" fill="#020617"/>
+
+  <g font-family="-apple-system, system-ui, sans-serif">
+    <text x="600" y="36" text-anchor="middle" font-size="18" font-weight="700" fill="#e2e8f0">What's inside</text>
+  </g>
+
+  <!-- 4×3 grid of features -->
+  <g font-family="-apple-system, system-ui, sans-serif">
+    <!-- Row 1 -->
+    <g transform="translate(40,70)">
+      <rect width="270" height="78" rx="10" fill="url(#cell)" stroke="#334155"/>
+      <text x="20" y="28" font-size="14" font-weight="700" fill="#60a5fa">7 protocols</text>
+      <text x="20" y="50" font-size="11" fill="#cbd5e1">HTTP · GraphQL · WebSocket</text>
+      <text x="20" y="66" font-size="11" fill="#cbd5e1">gRPC · MQTT · SOAP · SSE</text>
+    </g>
+    <g transform="translate(330,70)">
+      <rect width="270" height="78" rx="10" fill="url(#cell)" stroke="#334155"/>
+      <text x="20" y="28" font-size="14" font-weight="700" fill="#a78bfa">12 auth types</text>
+      <text x="20" y="50" font-size="11" fill="#cbd5e1">OAuth 1/2 · AWS SigV4 · Hawk</text>
+      <text x="20" y="66" font-size="11" fill="#cbd5e1">Digest · NTLM · ASAP · …</text>
+    </g>
+    <g transform="translate(620,70)">
+      <rect width="270" height="78" rx="10" fill="url(#cell)" stroke="#334155"/>
+      <text x="20" y="28" font-size="14" font-weight="700" fill="#f472b6">pm.* sandbox</text>
+      <text x="20" y="50" font-size="11" fill="#cbd5e1">pre-request + test scripts</text>
+      <text x="20" y="66" font-size="11" fill="#cbd5e1">102 dynamic vars · console</text>
+    </g>
+    <g transform="translate(910,70)">
+      <rect width="250" height="78" rx="10" fill="url(#cell)" stroke="#334155"/>
+      <text x="20" y="28" font-size="14" font-weight="700" fill="#34d399">real-time collab</text>
+      <text x="20" y="50" font-size="11" fill="#cbd5e1">Yjs CRDT · all fields sync</text>
+      <text x="20" y="66" font-size="11" fill="#cbd5e1">live cursors · awareness</text>
+    </g>
+
+    <!-- Row 2 -->
+    <g transform="translate(40,168)">
+      <rect width="270" height="78" rx="10" fill="url(#cell)" stroke="#334155"/>
+      <text x="20" y="28" font-size="14" font-weight="700" fill="#fbbf24">collection runner</text>
+      <text x="20" y="50" font-size="11" fill="#cbd5e1">iterations · CSV/JSON data</text>
+      <text x="20" y="66" font-size="11" fill="#cbd5e1">vars carry · CI exit codes</text>
+    </g>
+    <g transform="translate(330,168)">
+      <rect width="270" height="78" rx="10" fill="url(#cell)" stroke="#334155"/>
+      <text x="20" y="28" font-size="14" font-weight="700" fill="#22d3ee">mock servers</text>
+      <text x="20" y="50" font-size="11" fill="#cbd5e1">subdomain routing</text>
+      <text x="20" y="66" font-size="11" fill="#cbd5e1">save-as-example workflow</text>
+    </g>
+    <g transform="translate(620,168)">
+      <rect width="270" height="78" rx="10" fill="url(#cell)" stroke="#334155"/>
+      <text x="20" y="28" font-size="14" font-weight="700" fill="#fb7185">monitors + perf</text>
+      <text x="20" y="50" font-size="11" fill="#cbd5e1">cron-scheduled runs</text>
+      <text x="20" y="66" font-size="11" fill="#cbd5e1">VU load · p50/p95/p99</text>
+    </g>
+    <g transform="translate(910,168)">
+      <rect width="250" height="78" rx="10" fill="url(#cell)" stroke="#334155"/>
+      <text x="20" y="28" font-size="14" font-weight="700" fill="#c084fc">visual flows</text>
+      <text x="20" y="50" font-size="11" fill="#cbd5e1">react-flow canvas</text>
+      <text x="20" y="66" font-size="11" fill="#cbd5e1">condition · loop · parse</text>
+    </g>
+
+    <!-- Row 3 -->
+    <g transform="translate(40,266)">
+      <rect width="270" height="68" rx="10" fill="url(#cell)" stroke="#334155"/>
+      <text x="20" y="26" font-size="14" font-weight="700" fill="#fb923c">AI Postbot</text>
+      <text x="20" y="48" font-size="11" fill="#cbd5e1">Claude Sonnet 4.6 · cached</text>
+    </g>
+    <g transform="translate(330,266)">
+      <rect width="270" height="68" rx="10" fill="url(#cell)" stroke="#334155"/>
+      <text x="20" y="26" font-size="14" font-weight="700" fill="#60a5fa">18 codegen langs</text>
+      <text x="20" y="48" font-size="11" fill="#cbd5e1">curl · Node · Go · Rust · …</text>
+    </g>
+    <g transform="translate(620,266)">
+      <rect width="270" height="68" rx="10" fill="url(#cell)" stroke="#334155"/>
+      <text x="20" y="26" font-size="14" font-weight="700" fill="#a78bfa">5 importers</text>
+      <text x="20" y="48" font-size="11" fill="#cbd5e1">Postman · Insomnia · OpenAPI · HAR · curl</text>
+    </g>
+    <g transform="translate(910,266)">
+      <rect width="250" height="68" rx="10" fill="url(#cell)" stroke="#334155"/>
+      <text x="20" y="26" font-size="14" font-weight="700" fill="#34d399">Newman-compat CLI</text>
+      <text x="20" y="48" font-size="11" fill="#cbd5e1">falcon run · junit · json</text>
+    </g>
+  </g>
+
+  <!-- Pulse highlight that sweeps across cells -->
+  <rect x="-300" y="62" width="280" height="280" fill="#60a5fa" fill-opacity="0.06" rx="10">
+    <animate attributeName="x" from="-300" to="1200" dur="9s" repeatCount="indefinite"/>
+  </rect>
+</svg>

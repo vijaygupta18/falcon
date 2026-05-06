@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80" width="80" height="80" role="img" aria-label="Falcon logo">
+  <defs>
+    <linearGradient id="lg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#60a5fa">
+        <animate attributeName="stop-color" values="#60a5fa;#a78bfa;#f472b6;#60a5fa" dur="6s" repeatCount="indefinite"/>
+      </stop>
+      <stop offset="100%" stop-color="#a78bfa">
+        <animate attributeName="stop-color" values="#a78bfa;#f472b6;#60a5fa;#a78bfa" dur="6s" repeatCount="indefinite"/>
+      </stop>
+    </linearGradient>
+  </defs>
+  <rect width="80" height="80" rx="16" fill="#0f172a"/>
+  <g transform="translate(40,42)">
+    <path d="M -22 -8 L 0 -22 L 22 -8 L 14 6 L 0 -2 L -14 6 Z" fill="url(#lg)" stroke="#fff" stroke-width="0.6" stroke-opacity="0.4">
+      <animateTransform attributeName="transform" type="rotate" values="-2 0 0;2 0 0;-2 0 0" dur="5s" repeatCount="indefinite"/>
+    </path>
+    <circle cx="0" cy="-14" r="2" fill="#fff">
+      <animate attributeName="opacity" values="1;0.4;1" dur="2.4s" repeatCount="indefinite"/>
+    </circle>
+  </g>
+</svg>
