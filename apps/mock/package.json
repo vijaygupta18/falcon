@@ -5,7 +5,7 @@
   "type": "module",
   "main": "src/index.ts",
   "scripts": {
-    "dev": "tsx watch src/index.ts",
+    "dev": "tsx watch --import dotenv/config src/index.ts",
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc --noEmit"
   },
@@ -13,6 +13,7 @@
     "@falcon/db": "workspace:*",
     "@falcon/templating": "workspace:*",
     "@falcon/types": "workspace:*",
+    "dotenv": "^16.4.7",
     "fastify": "^5.2.1"
   },
   "devDependencies": {

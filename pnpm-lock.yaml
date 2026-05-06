@@ -97,6 +97,9 @@ importers:
       '@falcon/types':
         specifier: workspace:*
         version: link:../../packages/types
+      dotenv:
+        specifier: ^16.4.7
+        version: 16.6.1
       fastify:
         specifier: ^5.2.1
         version: 5.8.5
@@ -128,6 +131,9 @@ importers:
       '@grpc/grpc-js':
         specifier: ^1.12.6
         version: 1.14.3
+      dotenv:
+        specifier: ^16.4.7
+        version: 16.6.1
       fastify:
         specifier: ^5.2.1
         version: 5.8.5
