@@ -1,23 +1,34 @@
-import { BookOpen } from 'lucide-react';
+import { db } from '@falcon/db';
+import { getActiveWorkspace } from '@/lib/workspace';
+import { NotebooksView } from './view';
 
-export default function NotebooksPage() {
+export default async function NotebooksPage() {
+  const { workspace } = await getActiveWorkspace();
+  const flows = await db.flow.findMany({
+    where: { workspaceId: workspace.id },
+    orderBy: { updatedAt: 'desc' },
+  });
+  const notebooks = flows
+    .filter((f) => (f.graph as any)?.kind === 'NOTEBOOK')
+    .map((f) => ({
+      id: f.id,
+      name: f.name,
+      cells: ((f.graph as any)?.cells ?? []) as Array<{
+        id: string;
+        kind: 'MARKDOWN' | 'REQUEST';
+        content?: string;
+        requestId?: string;
+      }>,
+      updatedAt: f.updatedAt.toISOString(),
+    }));
+  const collections = await db.collection.findMany({
+    where: { workspaceId: workspace.id },
+    include: { requests: { select: { id: true, name: true, method: true } } },
+  });
   return (
-    <div className="flex h-full flex-col">
-      <div className="border-b px-4 py-3">
-        <h1 className="text-sm font-semibold">Notebooks</h1>
-        <p className="text-xs text-muted-foreground">
-          Interactive markdown + runnable request cells. (Beta — runs against the active environment.)
-        </p>
-      </div>
-      <div className="grid flex-1 place-items-center text-center text-sm text-muted-foreground">
-        <div>
-          <BookOpen className="mx-auto mb-2 size-8 opacity-50" />
-          <div>Notebooks UI ships in a follow-up.</div>
-          <div className="mt-1 text-xs">
-            For now: drop a markdown file into a collection request body (kind: raw, language: text), and runner output is your transcript.
-          </div>
-        </div>
-      </div>
-    </div>
+    <NotebooksView
+      notebooks={notebooks}
+      collections={collections.map((c) => ({ id: c.id, name: c.name, requests: c.requests }))}
+    />
   );
 }

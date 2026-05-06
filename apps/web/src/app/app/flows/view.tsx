@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { Plus, Workflow, Play, Trash2, Loader2 } from 'lucide-react';
 import { createFlow, deleteFlow, runFlow, saveFlowGraph } from '@/app/actions/flows';
 
@@ -106,21 +107,29 @@ export function FlowsView({
           </div>
         )}
         {flows.map((f) => (
+          <div key={f.id} className="flex items-center">
           <button
             type="button"
-            key={f.id}
             onClick={() => {
               setActive(f.id);
               setSteps((f.graph.nodes ?? []).map((n: any) => ({ id: n.id, requestId: n.requestId })));
             }}
             className={
-              'flex w-full items-center gap-2 rounded px-2 py-1.5 text-sm transition hover:bg-muted ' +
+              'flex flex-1 items-center gap-2 rounded px-2 py-1.5 text-sm transition hover:bg-muted ' +
               (f.id === active ? 'bg-muted font-medium' : 'text-muted-foreground')
             }
           >
             <Workflow className="size-3.5" />
             <span className="flex-1 truncate text-left">{f.name}</span>
           </button>
+          <Link
+            href={`/app/flows/${f.id}`}
+            className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+            title="Open canvas"
+          >
+            ↗
+          </Link>
+          </div>
         ))}
       </aside>
 
